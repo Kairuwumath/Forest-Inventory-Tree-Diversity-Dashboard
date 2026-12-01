@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forest Inventory & Tree Diversity Thesis Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            forest: {
+              deep: '#1B6B5A',
+              teal: '#2C7BB6',
+              sage: '#4E9A7A',
+              amber: '#D95F02',
+              slate: '#7F8C8D',
+              bg: '#F4F7F6',
+              card: '#FFFFFF',
+              border: '#DCE4E1'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #EBF0EE;
+      font-family: 'Inter', sans-serif;
+      color: #1E293B;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* 1600x900 Desktop Frame with graceful responsive fallback */
+    .dashboard-shell {
+      width: 100%;
+      max-width: 1600px;
+      min-height: 900px;
+      margin: 0 auto;
+      background-color: #F6F9F8;
+      box-shadow: 0 12px 40px rgba(15, 35, 30, 0.08);
+      border: 1px solid #D5E0DC;
+    }
+
+    @media (min-width: 1600px) {
+      .dashboard-shell {
+        height: 900px;
+        overflow: hidden;
+        margin-top: 12px;
+        margin-bottom: 12px;
+        border-radius: 12px;
+      }
+    }
+
+    /* Custom subtle scrollbars for table */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F1F5F4;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Tooltip Styling */
+    #chart-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.95);
+      color: #F8FAFC;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: opacity 0.12s ease;
+      opacity: 0;
+      max-width: 260px;
+    }
+
+    .card-panel {
+      background: #FFFFFF;
+      border: 1px solid #DCE5E2;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(16, 42, 36, 0.03);
+    }
+
+    svg text {
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- Global Interactive Tooltip -->
+  <div id="chart-tooltip"></div>
+
+  <!-- Main 1600x900 Dashboard Container -->
+  <div class="dashboard-shell flex flex-col justify-between p-3.5 gap-2.5">
+
+    <!-- 1. TOP HEADER & INTERACTIVE FILTER BAR -->
+    <header class="card-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#1B6B5A] flex items-center justify-center text-white shadow-sm shrink-0">
+          <!-- Leaf/Tree Vector Icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L4 14h5l-3 6h12l-3-6h5L12 3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 20v2" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+              Forest Inventory &amp; Tree Diversity Thesis Dashboard
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-[#1B6B5A] border border-emerald-200">
+              Southern Leyte Watershed Field Dataset
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">
+            Stand Structure, DBH Cohorts, Ecological Diversity ($H'$, $J'$), Species IVI &amp; Spatial Coordinates • 1600×900 Thesis Plate
+          </p>
+        </div>
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Site Filter -->
+        <div class="flex flex-col">
+          <label for="filter-site" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Site</label>
+          <select id="filter-site" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1B6B5A]">
+            <option value="ALL">All Sites (3)</option>
+            <option value="Site 1">Site 1 (Lowland Dipterocarp)</option>
+            <option value="Site 2">Site 2 (Mid-Elevation Ridge)</option>
+            <option value="Site 3">Site 3 (Riparian Buffer)</option>
+          </select>
+        </div>
+
+        <!-- Plot Filter -->
+        <div class="flex flex-col">
+          <label for="filter-plot" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Plot Number</label>
+          <select id="filter-plot" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1B6B5A]">
+            <option value="ALL">All Plots (12)</option>
+          </select>
+        </div>
+
+        <!-- Origin / Conservation Filter -->
+        <div class="flex flex-col">
+          <label for="filter-origin" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Tree Origin</label>
+          <select id="filter-origin" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1B6B5A]">
+            <option value="ALL">All Origins</option>
+            <option value="Endemic">Endemic Only</option>
+            <option value="Native">Native Only</option>
+            <option value="Exotic">Exotic Only</option>
+          </select>
+        </div>
+
+        <!-- Recorder Filter -->
+        <div class="flex flex-col">
+          <label for="filter-recorder" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Recorder</label>
+          <select id="filter-recorder" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1B6B5A]">
+            <option value="ALL">All Recorders</option>
+          </select>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-end gap-1.5 pt-3.5">
+          <button id="btn-reset" class="px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md border border-slate-200 transition cursor-pointer" title="Reset all active filters">
+            Reset
+          </button>
+          <button id="btn-open-modal" class="px-2.5 py-1.5 text-xs font-semibold text-white bg-[#1B6B5A] hover:bg-[#145346] rounded-md shadow-sm transition flex items-center gap-1 cursor-pointer">
+            <span>+ Add Tree</span>
+          </button>
+          <button id="btn-export-csv" class="px-2.5 py-1.5 text-xs font-semibold text-[#2C7BB6] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-md transition flex items-center gap-1 cursor-pointer">
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. TOP KPI SUMMARY STRIP (6 Crisp Metric Cards across 1600px) -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 shrink-0">
+      <!-- KPI 1: Total Plots Surveyed -->
+      <div class="card-panel px-3 py-2 flex items-center justify-between border-l-4 border-l-[#1B6B5A]">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Total Plots</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="kpi-plots" class="text-lg font-bold font-mono text-slate-900">12</span>
+            <span id="kpi-sites-sub" class="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded">3 Sites</span>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="text-[9.5px] text-slate-400 block">Quadrat</span>
+          <span class="text-[11px] font-mono font-semibold text-slate-600">20×20m</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Total Trees Recorded -->
+      <div class="card-panel px-3 py-2 flex items-center justify-between border-l-4 border-l-[#2C7BB6]">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Total Stems</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="kpi-trees" class="text-lg font-bold font-mono text-slate-900">216</span>
+            <span id="kpi-density" class="text-[10px] font-medium text-sky-700 bg-sky-50 px-1.5 py-0.2 rounded">18.0/plot</span>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="text-[9.5px] text-slate-400 block">Richness (S)</span>
+          <span id="kpi-species-count" class="text-[11px] font-mono font-semibold text-slate-600">15 spp.</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Mean DBH & Basal Area -->
+      <div class="card-panel px-3 py-2 flex items-center justify-between border-l-4 border-l-[#4E9A7A]">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Mean DBH</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="kpi-dbh" class="text-lg font-bold font-mono text-slate-900">28.4 cm</span>
+          </div>
+          <span id="kpi-dbh-range" class="text-[10px] text-slate-400 font-mono block">Mean Ht: 16.2m</span>
+        </div>
+        <div class="text-right">
+          <span class="text-[9.5px] text-slate-400 block">Basal Area</span>
+          <span id="kpi-basal-area" class="text-[11px] font-mono font-semibold text-slate-700">18.6 m²</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Shannon-Wiener Diversity Index (H') -->
+      <div class="card-panel px-3 py-2 flex items-center justify-between border-l-4 border-l-emerald-700">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Shannon Diversity (H')</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="kpi-shannon" class="text-lg font-bold font-mono text-[#1B6B5A]">2.584</span>
+            <span id="kpi-shannon-badge" class="text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">Moderate</span>
+          </div>
+          <span id="kpi-shannon-max" class="text-[10px] text-slate-400 font-mono block">H'max = 2.708</span>
+        </div>
+        <div class="text-right">
+          <span class="text-[9.5px] text-slate-400 block">Index</span>
+          <span class="text-[10px] font-mono font-semibold text-slate-600">-∑pᵢln(pᵢ)</span>
+        </div>
+      </div>
+
+      <!-- KPI 5: Pielou's Evenness Index (J') -->
+      <div class="card-panel px-3 py-2 flex items-center justify-between border-l-4 border-l-teal-600">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Pielou's Evenness (J')</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="kpi-pielou" class="text-lg font-bold font-mono text-teal-800">0.954</span>
+            <span id="kpi-pielou-badge" class="text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-teal-50 text-teal-800 border border-teal-200">Balanced</span>
+          </div>
+          <span class="text-[10px] text-slate-400 font-mono block">Scale: 0.00–1.00</span>
+        </div>
+        <div class="text-right">
+          <span class="text-[9.5px] text-slate-400 block">Formula</span>
+          <span class="text-[10px] font-mono font-semibold text-slate-600">H' / ln(S)</span>
+        </div>
+      </div>
+
+      <!-- KPI 6: Dominant Species (Top IVI) -->
+      <div class="card-panel px-3 py-2 flex items-center justify-between border-l-4 border-l-[#D95F02]">
+        <div class="min-w-0 pr-1">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Dominant Species (IVI)</p>
+          <div id="kpi-top-species" class="text-xs font-bold italic text-slate-900 truncate mt-0.5" title="Shorea contorta">
+            Shorea contorta
+          </div>
+          <span id="kpi-top-common" class="text-[10px] text-slate-500 block truncate">White Lauan</span>
+        </div>
+        <div class="text-right shrink-0">
+          <span class="text-[9.5px] text-slate-400 block">IVI / 300</span>
+          <span id="kpi-top-ivi" class="text-sm font-mono font-bold text-[#D95F02]">42.8%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PRIMARY REQUIRED THESIS CHARTS ROW (3 Columns) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 flex-1 min-h-[235px]">
+      
+      <!-- REQUIRED CHART 1: Total Plots & Trees Recorded per Plot (5 cols) -->
+      <div class="card-panel p-2.5 lg:col-span-5 flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-2 mb-1">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#1B6B5A]"></span>
+              <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">1. Trees Recorded per Plot</h2>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              Total Plots: <strong id="chart1-plot-badge" class="text-slate-700 font-mono">12 Plots</strong> • Stem count per 20×20m quadrat by Site
+            </p>
+          </div>
+          <!-- Site Legend -->
+          <div class="flex items-center gap-2 text-[10px] font-medium shrink-0">
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-[#1B6B5A] inline-block"></i>Site 1</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-[#2C7BB6] inline-block"></i>Site 2</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-[#4E9A7A] inline-block"></i>Site 3</span>
+          </div>
+        </div>
+        <div id="chart-plots-container" class="w-full flex-1 min-h-[175px] relative"></div>
+      </div>
+
+      <!-- REQUIRED CHART 2: Total Plots & DBH Size-Class Distribution (4 cols) -->
+      <div class="card-panel p-2.5 lg:col-span-4 flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-2 mb-1">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#2C7BB6]"></span>
+              <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">2. DBH Size-Class Distribution (%)</h2>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              Across <strong id="chart2-plot-badge" class="text-slate-700 font-mono">12 Plots</strong> • Stand regeneration &amp; maturity cohorts
+            </p>
+          </div>
+          <span class="text-[10px] font-mono bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
+            n = <span id="chart2-n">216</span>
+          </span>
+        </div>
+        <div id="chart-dbh-container" class="w-full flex-1 min-h-[175px] relative"></div>
+      </div>
+
+      <!-- REQUIRED CHART 3: Tree Identification (Endemic - Native - Exotic) (3 cols) -->
+      <div class="card-panel p-2.5 lg:col-span-3 flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-2 mb-1">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#D95F02]"></span>
+              <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">3. Tree Origin Status</h2>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              Endemic vs. Native vs. Exotic
+            </p>
+          </div>
+          <!-- Toggle Stem Count vs Species Richness -->
+          <div class="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[10px]">
+            <button id="origin-mode-stems" class="px-1.5 py-0.5 rounded font-semibold bg-white text-slate-800 shadow-xs cursor-pointer">Stems</button>
+            <button id="origin-mode-species" class="px-1.5 py-0.5 rounded font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Species</button>
+          </div>
+        </div>
+        <div id="chart-origin-container" class="w-full flex-1 min-h-[175px] relative"></div>
+      </div>
+
+    </section>
+
+    <!-- 4. ECOLOGICAL DOMINANCE (IVI), SPATIAL GPS MAP, ALLOMETRY & TABBED DATA TABLES -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 flex-1 min-h-[260px]">
+      
+      <!-- CHART 4: Top 8 Species by Importance Value Index (IVI = RDe + RF + RDo) (4 cols) -->
+      <div class="card-panel p-2.5 lg:col-span-4 flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-2 mb-1">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.2 text-[9px] font-bold uppercase bg-amber-100 text-[#D95F02] rounded">IVI (300%)</span>
+              <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">4. Top Species Importance Value</h2>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              Decomposed into RDe + RF + RDo (Top 8 species)
+            </p>
+          </div>
+          <!-- IVI Component Legend -->
+          <div class="flex items-center gap-1.5 text-[9.5px] font-medium shrink-0">
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-xs bg-[#1B6B5A] inline-block"></i>RDe</span>
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-xs bg-[#2C7BB6] inline-block"></i>RF</span>
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-xs bg-[#D95F02] inline-block"></i>RDo</span>
+          </div>
+        </div>
+        <div id="chart-ivi-container" class="w-full flex-1 min-h-[190px] relative"></div>
+      </div>
+
+      <!-- CHART 5 & 6 COMBINED COMPACT ECOLOGICAL VIEW: Spatial GPS Map & Allometry (3 cols with toggle) -->
+      <div class="card-panel p-2.5 lg:col-span-3 flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-1.5 mb-1">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="env-badge" class="px-1.5 py-0.2 text-[9px] font-bold uppercase bg-emerald-100 text-[#1B6B5A] rounded">GIS Map</span>
+              <h2 id="env-title" class="text-xs font-bold uppercase tracking-wide text-slate-800">5. Spatial GPS Coordinates</h2>
+            </div>
+            <p id="env-subtitle" class="text-[10.5px] text-slate-500 mt-0.5 truncate">
+              Plot clusters (~10.41°N, 125.00°E) • Sized by DBH
+            </p>
+          </div>
+          <!-- Toggle GIS Spatial Map vs Allometric Height-DBH Curve -->
+          <div class="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[9.5px] shrink-0">
+            <button id="view-mode-map" class="px-1.5 py-0.5 rounded font-semibold bg-white text-slate-800 shadow-xs cursor-pointer">GIS Map</button>
+            <button id="view-mode-allometry" class="px-1.5 py-0.5 rounded font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Allometry</button>
+          </div>
+        </div>
+        <div id="chart-map-container" class="w-full flex-1 min-h-[190px] relative bg-[#F8FBFA] rounded-lg border border-slate-200/80 overflow-hidden"></div>
+        <div id="chart-allometry-container" class="w-full flex-1 min-h-[190px] relative hidden"></div>
+      </div>
+
+      <!-- TABBED PANEL: Tab 1 (Species IVI & Diversity Summary Table) | Tab 2 (Individual Tree Field Inventory Log) (5 cols) -->
+      <div class="card-panel p-2.5 lg:col-span-5 flex flex-col justify-between overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 shrink-0">
+          <!-- Tab Switcher Buttons -->
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px]">
+            <button id="tab-btn-ivi" class="px-2.5 py-1 rounded-md font-bold bg-white text-[#1B6B5A] shadow-xs cursor-pointer transition">
+              Species IVI &amp; Diversity Table
+            </button>
+            <button id="tab-btn-log" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">
+              Field Tree Log (<span id="tab-log-count">216</span>)
+            </button>
+          </div>
+
+          <!-- Search Box -->
+          <div class="relative">
+            <input type="text" id="table-search" placeholder="Search species, plot, recorder..." class="text-xs bg-slate-50 border border-slate-200 rounded-md pl-7 pr-2.5 py-1 w-40 sm:w-48 focus:outline-none focus:ring-2 focus:ring-[#1B6B5A]" />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="M21 21l-4.35-4.35"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- TAB 1 CONTENT: Species IVI & Diversity Summary Table -->
+        <div id="panel-ivi-table" class="flex-1 flex flex-col overflow-hidden border border-slate-200 rounded-lg">
+          <div class="overflow-auto custom-scroll flex-1">
+            <table class="w-full text-left border-collapse text-[10.5px]">
+              <thead class="bg-slate-100 text-slate-600 sticky top-0 z-10 border-b border-slate-200">
+                <tr>
+                  <th class="py-1.5 px-2 font-semibold">#</th>
+                  <th class="py-1.5 px-2 font-semibold">Species (Common / <span class="italic">Scientific</span>)</th>
+                  <th class="py-1.5 px-1.5 font-semibold">Origin</th>
+                  <th class="py-1.5 px-1.5 font-semibold text-right" title="Stem Count">n</th>
+                  <th class="py-1.5 px-1.5 font-semibold text-right" title="Plot Frequency">f</th>
+                  <th class="py-1.5 px-1.5 font-semibold text-right" title="Basal Area in m²">BA(m²)</th>
+                  <th class="py-1.5 px-1.5 font-semibold text-right text-[#1B6B5A]" title="Relative Density (%)">RDe%</th>
+                  <th class="py-1.5 px-1.5 font-semibold text-right text-[#2C7BB6]" title="Relative Frequency (%)">RF%</th>
+                  <th class="py-1.5 px-1.5 font-semibold text-right text-[#D95F02]" title="Relative Dominance (%)">RDo%</th>
+                  <th class="py-1.5 px-2 font-bold text-right text-slate-900" title="Importance Value Index = RDe + RF + RDo">IVI</th>
+                </tr>
+              </thead>
+              <tbody id="ivi-table-body" class="divide-y divide-slate-100 bg-white">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+          <!-- Ecological Verification Footer -->
+          <div class="bg-slate-50 border-t border-slate-200 px-2.5 py-1 flex flex-wrap items-center justify-between text-[10px] font-mono text-slate-600 shrink-0">
+            <div>
+              Shannon <strong class="text-[#1B6B5A]">H' = <span id="footer-shannon">2.584</span></strong> •
+              Pielou <strong class="text-teal-700">J' = <span id="footer-pielou">0.954</span></strong>
+            </div>
+            <div>
+              ∑IVI = <strong id="footer-ivi-sum" class="text-slate-900">300.0%</strong> (RDe 100 + RF 100 + RDo 100)
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2 CONTENT: Individual Tree Field Inventory Log -->
+        <div id="panel-log-table" class="hidden flex-1 overflow-auto custom-scroll border border-slate-200 rounded-lg">
+          <table class="w-full text-left border-collapse text-[10.5px]">
+            <thead class="bg-slate-100 text-slate-600 sticky top-0 z-10 border-b border-slate-200">
+              <tr>
+                <th class="py-1.5 px-2 font-semibold">Plot / Site</th>
+                <th class="py-1.5 px-2 font-semibold">Common &amp; <span class="italic">Scientific Name</span></th>
+                <th class="py-1.5 px-2 font-semibold">Origin</th>
+                <th class="py-1.5 px-2 font-semibold text-right">DBH</th>
+                <th class="py-1.5 px-2 font-semibold text-right">Ht</th>
+                <th class="py-1.5 px-2 font-semibold">Coordinates</th>
+                <th class="py-1.5 px-2 font-semibold">Recorder</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body" class="divide-y divide-slate-100 bg-white">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- MODAL: Add New Thesis Field Record -->
+  <div id="add-record-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-lg w-full p-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Add Field Inventory Record</h3>
+          <p class="text-xs text-slate-500">Test adding a tree measurement to see all thesis charts update live.</p>
+        </div>
+        <button id="btn-close-modal" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <form id="add-record-form" class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Site</label>
+          <select name="site" required class="w-full border border-slate-200 rounded-md px-2.5 py-1.5 bg-slate-50">
+            <option value="Site 1">Site 1</option>
+            <option value="Site 2">Site 2</option>
+            <option value="Site 3">Site 3</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Plot Number</label>
+          <select name="plot" required class="w-full border border-slate-200 rounded-md px-2.5 py-1.5 bg-slate-50">
+            <option value="Plot 1">Plot 1</option>
+            <option value="Plot 2">Plot 2</option>
+            <option value="Plot 3">Plot 3</option>
+            <option value="Plot 4">Plot 4</option>
+            <option value="Plot 5">Plot 5</option>
+            <option value="Plot 6">Plot 6</option>
+            <option value="Plot 7">Plot 7</option>
+            <option value="Plot 8">Plot 8</option>
+            <option value="Plot 9">Plot 9</option>
+            <option value="Plot 10">Plot 10</option>
+            <option value="Plot 11">Plot 11</option>
+            <option value="Plot 12">Plot 12</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Common Name</label>
+          <input type="text" name="commonName" required placeholder="e.g., White Lauan" class="w-full border border-slate-200 rounded-md px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Scientific Name</label>
+          <input type="text" name="scientificName" required placeholder="e.g., Shorea contorta" class="w-full border border-slate-200 rounded-md px-2.5 py-1.5 italic" />
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Tree Identification / Origin</label>
+          <select name="origin" required class="w-full border border-slate-200 rounded-md px-2.5 py-1.5 bg-slate-50">
+            <option value="Endemic">Endemic</option>
+            <option value="Native">Native</option>
+            <option value="Exotic">Exotic</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Recorder Name</label>
+          <input type="text" name="recorder" required placeholder="e.g., M. Santos" class="w-full border border-slate-200 rounded-md px-2.5 py-1.5" />
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">DBH (cm)</label>
+          <input type="number" step="0.1" min="1" max="250" name="dbh" required placeholder="e.g., 34.5" class="w-full border border-slate-200 rounded-md px-2.5 py-1.5 font-mono" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Total Height (m)</label>
+          <input type="number" step="0.1" min="1" max="80" name="height" required placeholder="e.g., 18.2" class="w-full border border-slate-200 rounded-md px-2.5 py-1.5 font-mono" />
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Latitude (°N)</label>
+          <input type="number" step="0.0001" name="lat" required value="10.4152" class="w-full border border-slate-200 rounded-md px-2.5 py-1.5 font-mono" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Longitude (°E)</label>
+          <input type="number" step="0.0001" name="lng" required value="125.0045" class="w-full border border-slate-200 rounded-md px-2.5 py-1.5 font-mono" />
+        </div>
+
+        <div class="col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100 mt-1">
+          <button type="button" id="btn-cancel-modal" class="px-3 py-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-md bg-[#1B6B5A] hover:bg-[#145346] text-white font-semibold shadow-xs cursor-pointer">Save Tree Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-msg" class="fixed bottom-4 right-4 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    Action completed
+  </div>
+
+  <script>
+    /**
+     * FOREST INVENTORY & TREE DIVERSITY THESIS DASHBOARD
+     * Self-contained dataset, ecological calculations, and responsive SVG visualizations.
+     */
+
+    // 1. REALISTIC PHILIPPINE TROPICAL FOREST SPECIES CATALOG
+    const SPECIES_CATALOG = [
+      { common: 'White Lauan', scientific: 'Shorea contorta', origin: 'Endemic', baseDbh: 42, baseHt: 23 },
+      { common: 'Red Lauan', scientific: 'Shorea negrosensis', origin: 'Endemic', baseDbh: 48, baseHt: 25 },
+      { common: 'Yakal-saplungan', scientific: 'Hopea plagata', origin: 'Endemic', baseDbh: 39, baseHt: 21 },
+      { common: 'Bagtikan', scientific: 'Parashorea malaanonan', origin: 'Native', baseDbh: 44, baseHt: 24 },
+      { common: 'Apitong', scientific: 'Dipterocarpus grandiflorus', origin: 'Native', baseDbh: 46, baseHt: 24 },
+      { common: 'Narra', scientific: 'Pterocarpus indicus', origin: 'Native', baseDbh: 36, baseHt: 19 },
+      { common: 'Molave', scientific: 'Vitex parviflora', origin: 'Native', baseDbh: 32, baseHt: 16 },
+      { common: 'Dao', scientific: 'Dracontomelon dao', origin: 'Native', baseDbh: 52, baseHt: 26 },
+      { common: 'Bitanghol', scientific: 'Calophyllum blancoi', origin: 'Native', baseDbh: 22, baseHt: 13 },
+      { common: 'Tibig', scientific: 'Ficus nota', origin: 'Native', baseDbh: 14, baseHt: 9 },
+      { common: 'Hauili', scientific: 'Ficus septica', origin: 'Native', baseDbh: 11, baseHt: 7.5 },
+      { common: 'Katmon', scientific: 'Dillenia philippinensis', origin: 'Endemic', baseDbh: 26, baseHt: 14 },
+      { common: 'Mahogany', scientific: 'Swietenia macrophylla', origin: 'Exotic', baseDbh: 34, baseHt: 18 },
+      { common: 'Yemane / Gmelina', scientific: 'Gmelina arborea', origin: 'Exotic', baseDbh: 29, baseHt: 16 },
+      { common: 'Ipil-ipil', scientific: 'Leucaena leucocephala', origin: 'Exotic', baseDbh: 12, baseHt: 8.5 }
+    ];
+
+    const RECORDERS = ['M. Santos', 'J. Reyes', 'A. Villanueva', 'K. Morales'];
+
+    // Plot metadata across 3 ecological zones around Malitbog / Southern Leyte watershed (~10.41° N, 125.00° E)
+    const PLOTS_META = [
+      { plot: 'Plot 1', site: 'Site 1', lat: 10.4112, lng: 125.0015, count: 21 },
+      { plot: 'Plot 2', site: 'Site 1', lat: 10.4120, lng: 125.0028, count: 19 },
+      { plot: 'Plot 3', site: 'Site 1', lat: 10.4108, lng: 125.0040, count: 22 },
+      { plot: 'Plot 4', site: 'Site 1', lat: 10.4125, lng: 125.0048, count: 18 },
+      { plot: 'Plot 5', site: 'Site 2', lat: 10.4152, lng: 125.0022, count: 17 },
+      { plot: 'Plot 6', site: 'Site 2', lat: 10.4164, lng: 125.0036, count: 16 },
+      { plot: 'Plot 7', site: 'Site 2', lat: 10.4158, lng: 125.0052, count: 19 },
+      { plot: 'Plot 8', site: 'Site 2', lat: 10.4170, lng: 125.0064, count: 15 },
+      { plot: 'Plot 9', site: 'Site 3', lat: 10.4134, lng: 125.0072, count: 20 },
+      { plot: 'Plot 10', site: 'Site 3', lat: 10.4142, lng: 125.0085, count: 17 },
+      { plot: 'Plot 11', site: 'Site 3', lat: 10.4126, lng: 125.0092, count: 18 },
+      { plot: 'Plot 12', site: 'Site 3', lat: 10.4148, lng: 125.0101, count: 14 }
+    ];
+
+    // Deterministic pseudo-random generator for reproducible thesis dataset
+    function mulberry32(a) {
+      return function() {
+        var t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+    }
+
+    // Generate 216 realistic tree inventory records
+    function generateInitialDataset() {
+      const rand = mulberry32(20261130);
+      const records = [];
+      let idCounter = 1;
+
+      PLOTS_META.forEach((pMeta, pIdx) => {
+        const recorder = RECORDERS[pIdx % RECORDERS.length];
+        for (let i = 0; i < pMeta.count; i++) {
+          // Site 1 has more old-growth Endemic/Native dipterocarps; Site 3 (riparian edge) has slightly more Exotics
+          let spPool = SPECIES_CATALOG;
+          const r = rand();
+          let chosen;
+          if (pMeta.site === 'Site 1') {
+            chosen = r < 0.45 ? SPECIES_CATALOG[Math.floor(rand() * 4)] :
+                     r < 0.92 ? SPECIES_CATALOG[4 + Math.floor(rand() * 8)] :
+                                SPECIES_CATALOG[12 + Math.floor(rand() * 3)];
+          } else if (pMeta.site === 'Site 2') {
+            chosen = r < 0.35 ? SPECIES_CATALOG[Math.floor(rand() * 4)] :
+                     r < 0.85 ? SPECIES_CATALOG[4 + Math.floor(rand() * 8)] :
+                                SPECIES_CATALOG[12 + Math.floor(rand() * 3)];
+          } else {
+            chosen = r < 0.22 ? SPECIES_CATALOG[Math.floor(rand() * 4)] :
+                     r < 0.68 ? SPECIES_CATALOG[4 + Math.floor(rand() * 8)] :
+                                SPECIES_CATALOG[12 + Math.floor(rand() * 3)];
+          }
+
+          // Realistic skewed DBH distribution (reverse-J forest stand structure)
+          const cohortRoll = rand();
+          let dbh;
+          if (cohortRoll < 0.24) {
+            // Saplings (<10 cm)
+            dbh = 5.0 + rand() * 4.9;
+          } else if (cohortRoll < 0.64) {
+            // Poles / Intermediate (10 - 30 cm)
+            dbh = 10.1 + rand() * 19.8;
+          } else if (cohortRoll < 0.90) {
+            // Mature Canopy (31 - 60 cm)
+            dbh = 31.0 + rand() * 28.5;
+          } else {
+            // Emergent / Old-Growth (>60 cm)
+            dbh = 60.5 + rand() * 24.0;
+          }
+
+          // Allometric Height model: H = 3.2 + 2.85 * ln(DBH) * factor + noise
+          const noise = (rand() - 0.5) * 3.2;
+          const height = Math.max(3.5, 2.2 + 5.1 * Math.log(dbh) + noise);
+
+          // GPS jitter within ~20x20m quadrat
+          const lat = +(pMeta.lat + (rand() - 0.5) * 0.00045).toFixed(5);
+          const lng = +(pMeta.lng + (rand() - 0.5) * 0.00045).toFixed(5);
+
+          records.push({
+            id: idCounter++,
+            site: pMeta.site,
+            plot: pMeta.plot,
+            commonName: chosen.common,
+            scientificName: chosen.scientific,
+            origin: chosen.origin,
+            dbh: +dbh.toFixed(1),
+            height: +height.toFixed(1),
+            lat,
+            lng,
+            recorder
+          });
+        }
+      });
+      return records;
+    }
+
+    // Application State
+    let treeDataset = generateInitialDataset();
+    let originChartMode = 'stems'; // 'stems' | 'species'
+    let envChartMode = 'map'; // 'map' | 'allometry'
+    let activeTableTab = 'ivi'; // 'ivi' | 'log'
+
+    // DOM Elements
+    const filterSite = document.getElementById('filter-site');
+    const filterPlot = document.getElementById('filter-plot');
+    const filterOrigin = document.getElementById('filter-origin');
+    const filterRecorder = document.getElementById('filter-recorder');
+    const tableSearch = document.getElementById('table-search');
+    const tooltip = document.getElementById('chart-tooltip');
+
+    // Colors
+    const SITE_COLORS = {
+      'Site 1': '#1B6B5A',
+      'Site 2': '#2C7BB6',
+      'Site 3': '#4E9A7A'
+    };
+
+    const ORIGIN_COLORS = {
+      'Endemic': '#1B6B5A',
+      'Native': '#2C7BB6',
+      'Exotic': '#D95F02'
+    };
+
+    const DBH_CLASSES = [
+      { key: '<10cm', label: '< 10 cm', sub: 'Saplings / Regen', color: '#7F8C8D', test: d => d < 10 },
+      { key: '10-30cm', label: '10 – 30 cm', sub: 'Poles / Understory', color: '#4E9A7A', test: d => d >= 10 && d <= 30 },
+      { key: '31-60cm', label: '31 – 60 cm', sub: 'Mature Canopy', color: '#2C7BB6', test: d => d > 30 && d <= 60 },
+      { key: '>60cm', label: '> 60 cm', sub: 'Emergent / Old-Growth', color: '#1B6B5A', test: d => d > 60 }
+    ];
+
+    // Initialize Filter Dropdowns
+    function populateFilterOptions() {
+      const plots = [...new Set(treeDataset.map(d => d.plot))].sort((a, b) => {
+        return parseInt(a.replace(/\D/g, '')) - parseInt(b.replace(/\D/g, ''));
+      });
+      filterPlot.innerHTML = `<option value="ALL">All Plots (${plots.length})</option>` +
+        plots.map(p => `<option value="${p}">${p}</option>`).join('');
+
+      const recorders = [...new Set(treeDataset.map(d => d.recorder))].sort();
+      filterRecorder.innerHTML = `<option value="ALL">All Recorders (${recorders.length})</option>` +
+        recorders.map(r => `<option value="${r}">${r}</option>`).join('');
+    }
+
+    // Filter Data Helper
+    function getFilteredData() {
+      const siteVal = filterSite.value;
+      const plotVal = filterPlot.value;
+      const originVal = filterOrigin.value;
+      const recVal = filterRecorder.value;
+
+      return treeDataset.filter(item => {
+        if (siteVal !== 'ALL' && item.site !== siteVal) return false;
+        if (plotVal !== 'ALL' && item.plot !== plotVal) return false;
+        if (originVal !== 'ALL' && item.origin !== originVal) return false;
+        if (recVal !== 'ALL' && item.recorder !== recVal) return false;
+        return true;
+      });
+    }
+
+    // Tooltip Helpers
+    function showTooltip(evt, html) {
+      tooltip.innerHTML = html;
+      tooltip.style.opacity = '1';
+      moveTooltip(evt);
+    }
+
+    function moveTooltip(evt) {
+      const pad = 14;
+      let x = evt.clientX + pad;
+      let y = evt.clientY + pad;
+      const rect = tooltip.getBoundingClientRect();
+      if (x + rect.width > window.innerWidth - 10) {
+        x = evt.clientX - rect.width - pad;
+      }
+      if (y + rect.height > window.innerHeight - 10) {
+        y = evt.clientY - rect.height - pad;
+      }
+      tooltip.style.left = x + 'px';
+      tooltip.style.top = y + 'px';
+    }
+
+    function hideTooltip() {
+      tooltip.style.opacity = '0';
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast-msg');
+      toast.textContent = message;
+      toast.style.opacity = '1';
+      setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 2500);
+    }
+
+    /**
+     * ECOLOGICAL INDICES ENGINE
+     * Computes Shannon-Wiener Diversity (H'), Pielou's Evenness (J'),
+     * and Species Importance Value Index (IVI = RDe + RF + RDo) for the filtered dataset.
+     */
+    function computeEcologicalMetrics(data) {
+      const N = data.length;
+      if (N === 0) {
+        return {
+          shannonH: 0,
+          shannonMax: 0,
+          pielouJ: 0,
+          speciesList: [],
+          totalBasalArea: 0,
+          meanDbh: 0,
+          meanHeight: 0
+        };
+      }
+
+      // Group records by scientific name
+      const speciesMap = new Map();
+      let totalBasalArea = 0;
+      let sumDbh = 0;
+      let sumHeight = 0;
+
+      data.forEach(tree => {
+        const ba = Math.PI * Math.pow(tree.dbh / 200, 2); // Basal Area in m^2
+        totalBasalArea += ba;
+        sumDbh += tree.dbh;
+        sumHeight += tree.height;
+
+        if (!speciesMap.has(tree.scientificName)) {
+          speciesMap.set(tree.scientificName, {
+            scientificName: tree.scientificName,
+            commonName: tree.commonName,
+            origin: tree.origin,
+            stems: 0,
+            plots: new Set(),
+            basalArea: 0
+          });
+        }
+        const sp = speciesMap.get(tree.scientificName);
+        sp.stems += 1;
+        sp.plots.add(tree.plot);
+        sp.basalArea += ba;
+      });
+
+      const S = speciesMap.size;
+
+      // Shannon-Wiener Diversity H' = -sum(p_i * ln(p_i))
+      let shannonH = 0;
+      speciesMap.forEach(sp => {
+        const pi = sp.stems / N;
+        if (pi > 0) {
+          shannonH -= pi * Math.log(pi);
+        }
+      });
+
+      const shannonMax = S > 1 ? Math.log(S) : 0;
+      const pielouJ = S > 1 && shannonMax > 0 ? shannonH / shannonMax : 0;
+
+      // Sum of plot occurrences across all species (denominator for Relative Frequency)
+      let sumPlotFrequencies = 0;
+      speciesMap.forEach(sp => {
+        sumPlotFrequencies += sp.plots.size;
+      });
+
+      // Compute RDe, RF, RDo, and IVI = RDe + RF + RDo (300% scale)
+      const speciesList = Array.from(speciesMap.values()).map(sp => {
+        const rDe = (sp.stems / N) * 100;
+        const rF = sumPlotFrequencies > 0 ? (sp.plots.size / sumPlotFrequencies) * 100 : 0;
+        const rDo = totalBasalArea > 0 ? (sp.basalArea / totalBasalArea) * 100 : 0;
+        const ivi = rDe + rF + rDo;
+
+        return {
+          scientificName: sp.scientificName,
+          commonName: sp.commonName,
+          origin: sp.origin,
+          stems: sp.stems,
+          frequency: sp.plots.size,
+          basalArea: sp.basalArea,
+          rDe,
+          rF,
+          rDo,
+          ivi
+        };
+      });
+
+      // Rank species descending by IVI
+      speciesList.sort((a, b) => b.ivi - a.ivi);
+
+      return {
+        shannonH,
+        shannonMax,
+        pielouJ,
+        speciesList,
+        totalBasalArea,
+        meanDbh: sumDbh / N,
+        meanHeight: sumHeight / N
+      };
+    }
+
+    // Update KPI Cards
+    function updateKPIs(data, eco) {
+      const uniquePlots = new Set(data.map(d => d.plot));
+      const uniqueSites = new Set(data.map(d => d.site));
+      const totalTrees = data.length;
+
+      document.getElementById('kpi-plots').textContent = uniquePlots.size;
+      document.getElementById('kpi-sites-sub').textContent = `${uniqueSites.size} Site${uniqueSites.size === 1 ? '' : 's'}`;
+      document.getElementById('chart1-plot-badge').textContent = `${uniquePlots.size} Plot${uniquePlots.size === 1 ? '' : 's'}`;
+      document.getElementById('chart2-plot-badge').textContent = `${uniquePlots.size} Plot${uniquePlots.size === 1 ? '' : 's'}`;
+      document.getElementById('chart2-n').textContent = totalTrees;
+      document.getElementById('tab-log-count').textContent = totalTrees;
+
+      document.getElementById('kpi-trees').textContent = totalTrees;
+      const avgPerPlot = uniquePlots.size > 0 ? (totalTrees / uniquePlots.size).toFixed(1) : '0.0';
+      document.getElementById('kpi-density').textContent = `${avgPerPlot}/plot`;
+      document.getElementById('kpi-species-count').textContent = `${eco.speciesList.length} spp.`;
+
+      if (totalTrees === 0) {
+        document.getElementById('kpi-dbh').textContent = '0.0 cm';
+        document.getElementById('kpi-dbh-range').textContent = 'Mean Ht: 0.0m';
+        document.getElementById('kpi-basal-area').textContent = '0.00 m²';
+        document.getElementById('kpi-shannon').textContent = '0.000';
+        document.getElementById('kpi-shannon-max').textContent = "H'max = 0.000";
+        document.getElementById('kpi-shannon-badge').textContent = 'N/A';
+        document.getElementById('kpi-pielou').textContent = '0.000';
+        document.getElementById('kpi-pielou-badge').textContent = 'N/A';
+        document.getElementById('kpi-top-species').textContent = '—';
+        document.getElementById('kpi-top-common').textContent = 'No records';
+        document.getElementById('kpi-top-ivi').textContent = '0.0%';
+        return;
+      }
+
+      document.getElementById('kpi-dbh').textContent = `${eco.meanDbh.toFixed(1)} cm`;
+      document.getElementById('kpi-dbh-range').textContent = `Mean Ht: ${eco.meanHeight.toFixed(1)}m`;
+      document.getElementById('kpi-basal-area').textContent = `${eco.totalBasalArea.toFixed(2)} m²`;
+
+      // Shannon Diversity H' + Fernando (1998) Philippine Biodiversity Scale interpretation
+      const H = eco.shannonH;
+      document.getElementById('kpi-shannon').textContent = H.toFixed(3);
+      document.getElementById('kpi-shannon-max').textContent = `H'max = ${eco.shannonMax.toFixed(3)}`;
+      const hBadge = document.getElementById('kpi-shannon-badge');
+      if (H >= 3.0) {
+        hBadge.textContent = 'High';
+        hBadge.className = 'text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-900 border border-emerald-300';
+      } else if (H >= 2.0) {
+        hBadge.textContent = 'Moderate';
+        hBadge.className = 'text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-800 border border-emerald-200';
+      } else {
+        hBadge.textContent = 'Low';
+        hBadge.className = 'text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200';
+      }
+
+      // Pielou's Evenness J'
+      const J = eco.pielouJ;
+      document.getElementById('kpi-pielou').textContent = J.toFixed(3);
+      const jBadge = document.getElementById('kpi-pielou-badge');
+      if (J >= 0.75) {
+        jBadge.textContent = 'Even';
+        jBadge.className = 'text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-teal-50 text-teal-800 border border-teal-200';
+      } else if (J >= 0.50) {
+        jBadge.textContent = 'Moderate';
+        jBadge.className = 'text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-sky-50 text-sky-800 border border-sky-200';
+      } else {
+        jBadge.textContent = 'Skewed';
+        jBadge.className = 'text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200';
+      }
+
+      // Top IVI Dominant Species
+      const topSp = eco.speciesList[0];
+      if (topSp) {
+        document.getElementById('kpi-top-species').textContent = topSp.scientificName;
+        document.getElementById('kpi-top-species').title = topSp.scientificName;
+        document.getElementById('kpi-top-common').textContent = topSp.commonName;
+        document.getElementById('kpi-top-ivi').textContent = `${topSp.ivi.toFixed(1)}%`;
+      }
+    }
+
+    // CHART 1: Trees Recorded per Plot (Grouped / Ordered Vertical Bar Chart)
+    function renderPlotsChart(data) {
+      const container = document.getElementById('chart-plots-container');
+      const rect = container.getBoundingClientRect();
+      const width = Math.max(320, rect.width || 560);
+      const height = Math.max(185, rect.height || 200);
+
+      // Determine which plots to show
+      const selectedSite = filterSite.value;
+      const selectedPlot = filterPlot.value;
+      let activePlots = PLOTS_META.filter(p => {
+        if (selectedSite !== 'ALL' && p.site !== selectedSite) return false;
+        if (selectedPlot !== 'ALL' && p.plot !== selectedPlot) return false;
+        return true;
+      });
+
+      const countsByPlot = activePlots.map(p => {
+        const treesInPlot = data.filter(d => d.plot === p.plot);
+        return {
+          plot: p.plot,
+          shortLabel: p.plot.replace('Plot ', 'P'),
+          site: p.site,
+          count: treesInPlot.length,
+          meanDbh: treesInPlot.length ? (treesInPlot.reduce((s, x) => s + x.dbh, 0) / treesInPlot.length).toFixed(1) : 0
+        };
+      });
+
+      const margin = { top: 22, right: 14, bottom: 28, left: 34 };
+      const innerW = width - margin.left - margin.right;
+      const innerH = height - margin.top - margin.bottom;
+      const maxCount = Math.max(25, ...countsByPlot.map(d => d.count + 4));
+
+      let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="overflow-visible">`;
+
+      // Horizontal Gridlines & Y-Axis
+      const ticks = 5;
+      for (let i = 0; i <= ticks; i++) {
+        const val = Math.round((maxCount / ticks) * i);
+        const y = margin.top + innerH - (val / maxCount) * innerH;
+        svg += `<line x1="${margin.left}" y1="${y}" x2="${width - margin.right}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="${i === 0 ? '0' : '3,3'}" />`;
+        svg += `<text x="${margin.left - 6}" y="${y + 3.5}" text-anchor="end" font-size="10" fill="#64748B" font-family="JetBrains Mono">${val}</text>`;
+      }
+
+      // Mean line across displayed plots
+      if (countsByPlot.length > 1) {
+        const avg = countsByPlot.reduce((s, d) => s + d.count, 0) / countsByPlot.length;
+        const avgY = margin.top + innerH - (avg / maxCount) * innerH;
+        svg += `<line x1="${margin.left}" y1="${avgY}" x2="${width - margin.right}" y2="${avgY}" stroke="#D95F02" stroke-width="1.2" stroke-dasharray="4,3" />`;
+        svg += `<text x="${width - margin.right}" y="${avgY - 4}" text-anchor="end" font-size="9.5" font-weight="600" fill="#D95F02">Mean: ${avg.toFixed(1)} trees/plot</text>`;
+      }
+
+      // Bars
+      const slotW = innerW / Math.max(1, countsByPlot.length);
+      const barW = Math.min(34, Math.max(14, slotW * 0.62));
+
+      countsByPlot.forEach((d, idx) => {
+        const barH = (d.count / maxCount) * innerH;
+        const x = margin.left + idx * slotW + (slotW - barW) / 2;
+        const y = margin.top + innerH - barH;
+        const fill = SITE_COLORS[d.site] || '#1B6B5A';
+
+        svg += `
+          <g class="plot-bar-group cursor-pointer"
+             data-plot="${d.plot}"
+             data-site="${d.site}"
+             data-count="${d.count}"
+             data-dbh="${d.meanDbh}">
+            <rect x="${x}" y="${y}" width="${barW}" height="${Math.max(2, barH)}" rx="4" fill="${fill}" opacity="0.92" class="transition-opacity hover:opacity-100" />
+            <text x="${x + barW / 2}" y="${y - 5}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="JetBrains Mono" fill="#1E293B">${d.count}</text>
+            <text x="${x + barW / 2}" y="${margin.top + innerH + 15}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">${d.shortLabel}</text>
+          </g>
+        `;
+      });
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+
+      // Attach interactive hover
+      container.querySelectorAll('.plot-bar-group').forEach(el => {
+        el.addEventListener('mouseenter', evt => {
+          const p = el.dataset.plot;
+          const s = el.dataset.site;
+          const c = el.dataset.count;
+          const dbh = el.dataset.dbh;
+          showTooltip(evt, `
+            <div class="font-bold text-emerald-300">${p} (${s})</div>
+            <div>Trees Recorded: <span class="font-mono font-bold text-white">${c} stems</span></div>
+            <div>Mean Plot DBH: <span class="font-mono text-slate-200">${dbh} cm</span></div>
+            <div class="text-[10px] text-slate-400 mt-1">Click bar to filter by ${p}</div>
+          `);
+        });
+        el.addEventListener('mousemove', moveTooltip);
+        el.addEventListener('mouseleave', hideTooltip);
+        el.addEventListener('click', () => {
+          filterPlot.value = filterPlot.value === el.dataset.plot ? 'ALL' : el.dataset.plot;
+          updateDashboard();
+        });
+      });
+    }
+
+    // CHART 2: DBH Size-Class Distribution (<10cm, 10-30cm, 31-60cm, >60cm)
+    function renderDbhChart(data) {
+      const container = document.getElementById('chart-dbh-container');
+      const rect = container.getBoundingClientRect();
+      const width = Math.max(280, rect.width || 440);
+      const height = Math.max(185, rect.height || 200);
+
+      const total = data.length;
+      const stats = DBH_CLASSES.map(cls => {
+        const count = data.filter(d => cls.test(d.dbh)).length;
+        const pct = total > 0 ? (count / total) * 100 : 0;
+        return { ...cls, count, pct };
+      });
+
+      const margin = { top: 10, right: 64, bottom: 14, left: 96 };
+      const innerW = width - margin.left - margin.right;
+      const innerH = height - margin.top - margin.bottom;
+      const rowH = innerH / stats.length;
+      const barH = Math.min(26, rowH * 0.58);
+      const maxPct = Math.max(50, ...stats.map(s => Math.ceil(s.pct / 10) * 10 + 10));
+
+      let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+
+      // Subtle vertical gridlines
+      [0, 25, 50, 75].forEach(tick => {
+        if (tick <= maxPct) {
+          const x = margin.left + (tick / maxPct) * innerW;
+          svg += `<line x1="${x}" y1="${margin.top}" x2="${x}" y2="${height - margin.bottom}" stroke="#E2E8F0" stroke-dasharray="3,3" />`;
+        }
+      });
+
+      stats.forEach((s, i) => {
+        const centerY = margin.top + i * rowH + rowH / 2;
+        const y = centerY - barH / 2;
+        const w = Math.max(3, (s.pct / maxPct) * innerW);
+
+        svg += `
+          <g class="dbh-bar-group cursor-pointer"
+             data-label="${s.label}"
+             data-sub="${s.sub}"
+             data-count="${s.count}"
+             data-pct="${s.pct.toFixed(1)}">
+            <!-- Left Class Labels -->
+            <text x="${margin.left - 8}" y="${centerY - 2}" text-anchor="end" font-size="11" font-weight="700" font-family="JetBrains Mono" fill="#1E293B">${s.label}</text>
+            <text x="${margin.left - 8}" y="${centerY + 10}" text-anchor="end" font-size="9.5" fill="#64748B">${s.sub}</text>
+
+            <!-- Background Track -->
+            <rect x="${margin.left}" y="${y}" width="${innerW}" height="${barH}" rx="5" fill="#F1F5F9" />
+
+            <!-- Value Bar -->
+            <rect x="${margin.left}" y="${y}" width="${w}" height="${barH}" rx="5" fill="${s.color}" />
+
+            <!-- Right Direct Data Label (% + Count) -->
+            <text x="${margin.left + w + 6}" y="${centerY + 3.5}" text-anchor="start" font-size="10.5" font-weight="700" font-family="JetBrains Mono" fill="#1E293B">
+              ${s.pct.toFixed(1)}% <tspan font-weight="500" fill="#64748B">(${s.count})</tspan>
+            </text>
+          </g>
+        `;
+      });
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+
+      container.querySelectorAll('.dbh-bar-group').forEach(el => {
+        el.addEventListener('mouseenter', evt => {
+          showTooltip(evt, `
+            <div class="font-bold text-sky-300">DBH Cohort: ${el.dataset.label}</div>
+            <div class="text-slate-300 text-[11px] mb-1">${el.dataset.sub}</div>
+            <div>Share of Stand: <span class="font-mono font-bold text-white">${el.dataset.pct}%</span></div>
+            <div>Tree Count: <span class="font-mono text-slate-200">${el.dataset.count} trees</span></div>
+          `);
+        });
+        el.addEventListener('mousemove', moveTooltip);
+        el.addEventListener('mouseleave', hideTooltip);
+      });
+    }
+
+    // CHART 3: Tree Identification (Endemic - Native - Exotic) Donut + Breakdown
+    function renderOriginChart(data) {
+      const container = document.getElementById('chart-origin-container');
+      const rect = container.getBoundingClientRect();
+      const width = Math.max(230, rect.width || 320);
+      const height = Math.max(185, rect.height || 200);
+
+      const categories = ['Endemic', 'Native', 'Exotic'];
+      const breakdown = categories.map(cat => {
+        const subset = data.filter(d => d.origin === cat);
+        const value = originChartMode === 'stems'
+          ? subset.length
+          : new Set(subset.map(d => d.scientificName)).size;
+        return {
+          origin: cat,
+          value,
+          stems: subset.length,
+          species: new Set(subset.map(d => d.scientificName)).size,
+          color: ORIGIN_COLORS[cat]
+        };
+      });
+
+      const total = breakdown.reduce((s, b) => s + b.value, 0);
+
+      // Donut geometry on left side, legend & stats on right
+      const cx = Math.min(82, width * 0.28);
+      const cy = height / 2;
+      const radius = Math.min(62, cy - 14);
+      const innerRadius = radius * 0.60;
+
+      let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+
+      if (total === 0) {
+        svg += `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="#E2E8F0" stroke-width="18" />`;
+        svg += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" fill="#94A3B8">No Data</text>`;
+      } else {
+        let startAngle = -Math.PI / 2;
+        breakdown.forEach(item => {
+          if (item.value === 0) return;
+          const sliceAngle = (item.value / total) * Math.PI * 2;
+          const endAngle = startAngle + sliceAngle;
+
+          // Handle full circle edge case when filtered to 1 origin
+          if (sliceAngle >= Math.PI * 1.999) {
+            svg += `
+              <circle class="origin-slice cursor-pointer"
+                data-origin="${item.origin}"
+                data-stems="${item.stems}"
+                data-species="${item.species}"
+                data-pct="100.0"
+                cx="${cx}" cy="${cy}" r="${(radius + innerRadius) / 2}"
+                fill="none" stroke="${item.color}" stroke-width="${radius - innerRadius}" />
+            `;
+          } else {
+            const x1 = cx + radius * Math.cos(startAngle);
+            const y1 = cy + radius * Math.sin(startAngle);
+            const x2 = cx + radius * Math.cos(endAngle);
+            const y2 = cy + radius * Math.sin(endAngle);
+
+            const x3 = cx + innerRadius * Math.cos(endAngle);
+            const y3 = cy + innerRadius * Math.sin(endAngle);
+            const x4 = cx + innerRadius * Math.cos(startAngle);
+            const y4 = cy + innerRadius * Math.sin(startAngle);
+
+            const largeArc = sliceAngle > Math.PI ? 1 : 0;
+            const pathData = [
+              `M ${x1} ${y1}`,
+              `A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`,
+              `L ${x3} ${y3}`,
+              `A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${x4} ${y4}`,
+              'Z'
+            ].join(' ');
+
+            const pct = ((item.value / total) * 100).toFixed(1);
+            svg += `
+              <path class="origin-slice cursor-pointer transition-opacity hover:opacity-85"
+                data-origin="${item.origin}"
+                data-stems="${item.stems}"
+                data-species="${item.species}"
+                data-pct="${pct}"
+                d="${pathData}" fill="${item.color}" stroke="#FFFFFF" stroke-width="1.5" />
+            `;
+          }
+          startAngle = endAngle;
+        });
+
+        // Center Donut Metric
+        svg += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="15" font-weight="700" font-family="JetBrains Mono" fill="#0F172A">${total}</text>`;
+        svg += `<text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748B">${originChartMode === 'stems' ? 'Total Stems' : 'Species'}</text>`;
+      }
+
+      // Right-hand Detailed Legend Cards
+      const legendX = cx + radius + 16;
+      const itemSpacing = (height - 24) / 3;
+
+      breakdown.forEach((item, idx) => {
+        const ly = 16 + idx * itemSpacing;
+        const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0.0';
+        svg += `
+          <g class="origin-slice cursor-pointer"
+             data-origin="${item.origin}"
+             data-stems="${item.stems}"
+             data-species="${item.species}"
+             data-pct="${pct}">
+            <rect x="${legendX}" y="${ly}" width="10" height="10" rx="2.5" fill="${item.color}" />
+            <text x="${legendX + 15}" y="${ly + 9}" font-size="11" font-weight="700" fill="#1E293B">${item.origin}</text>
+            <text x="${legendX + 15}" y="${ly + 22}" font-size="10" font-family="JetBrains Mono" fill="#475569">
+              ${pct}% (${item.value} ${originChartMode === 'stems' ? 'trees' : 'spp'})
+            </text>
+          </g>
+        `;
+      });
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+
+      container.querySelectorAll('.origin-slice').forEach(el => {
+        el.addEventListener('mouseenter', evt => {
+          showTooltip(evt, `
+            <div class="font-bold text-amber-300">${el.dataset.origin} Flora</div>
+            <div>Proportion: <span class="font-mono font-bold text-white">${el.dataset.pct}%</span></div>
+            <div>Individual Stems: <span class="font-mono text-slate-200">${el.dataset.stems} trees</span></div>
+            <div>Unique Species: <span class="font-mono text-slate-200">${el.dataset.species} spp.</span></div>
+            <div class="text-[10px] text-slate-400 mt-1">Click to filter by ${el.dataset.origin}</div>
+          `);
+        });
+        el.addEventListener('mousemove', moveTooltip);
+        el.addEventListener('mouseleave', hideTooltip);
+        el.addEventListener('click', () => {
+          filterOrigin.value = filterOrigin.value === el.dataset.origin ? 'ALL' : el.dataset.origin;
+          updateDashboard();
+        });
+      });
+    }
+
+    // CHART 4: Top 8 Species by Importance Value Index (Stacked Horizontal Bar: RDe + RF + RDo)
+    function renderIviChart(eco) {
+      const container = document.getElementById('chart-ivi-container');
+      const rect = container.getBoundingClientRect();
+      const width = Math.max(290, rect.width || 460);
+      const height = Math.max(190, rect.height || 215);
+
+      const topSpecies = eco.speciesList.slice(0, 8);
+      if (topSpecies.length === 0) {
+        container.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-400">No species data in current filter</div>`;
+        return;
+      }
+
+      const margin = { top: 6, right: 44, bottom: 16, left: 118 };
+      const innerW = width - margin.left - margin.right;
+      const innerH = height - margin.top - margin.bottom;
+      const rowH = innerH / topSpecies.length;
+      const barH = Math.min(16, rowH * 0.68);
+      const maxIvi = Math.max(50, Math.ceil(topSpecies[0].ivi / 10) * 10 + 5);
+
+      let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+
+      // Subtle vertical gridlines
+      const step = maxIvi > 120 ? 50 : 20;
+      for (let tick = 0; tick <= maxIvi; tick += step) {
+        const x = margin.left + (tick / maxIvi) * innerW;
+        svg += `<line x1="${x}" y1="${margin.top}" x2="${x}" y2="${height - margin.bottom}" stroke="#E2E8F0" stroke-dasharray="2,2" />`;
+        svg += `<text x="${x}" y="${height - 4}" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono" fill="#94A3B8">${tick}</text>`;
+      }
+
+      topSpecies.forEach((sp, i) => {
+        const centerY = margin.top + i * rowH + rowH / 2;
+        const y = centerY - barH / 2;
+
+        const wRDe = (sp.rDe / maxIvi) * innerW;
+        const wRF = (sp.rF / maxIvi) * innerW;
+        const wRDo = (sp.rDo / maxIvi) * innerW;
+        const totalW = wRDe + wRF + wRDo;
+
+        // Shortened genus + species label (e.g., S. contorta)
+        const parts = sp.scientificName.split(' ');
+        const shortSci = parts.length > 1 ? `${parts[0][0]}. ${parts.slice(1).join(' ')}` : sp.scientificName;
+
+        svg += `
+          <g class="ivi-bar-group cursor-pointer"
+             data-sci="${sp.scientificName}"
+             data-common="${sp.commonName}"
+             data-origin="${sp.origin}"
+             data-rde="${sp.rDe.toFixed(1)}"
+             data-rf="${sp.rF.toFixed(1)}"
+             data-rdo="${sp.rDo.toFixed(1)}"
+             data-ivi="${sp.ivi.toFixed(1)}"
+             data-stems="${sp.stems}"
+             data-ba="${sp.basalArea.toFixed(3)}">
+            <!-- Left Italicized Species Name -->
+            <text x="${margin.left - 6}" y="${centerY + 3}" text-anchor="end" font-size="10" font-style="italic" font-weight="600" fill="#1E293B">${shortSci}</text>
+
+            <!-- Background Track -->
+            <rect x="${margin.left}" y="${y}" width="${innerW}" height="${barH}" rx="3" fill="#F1F5F9" />
+
+            <!-- Stacked Segments: RDe (Forest Green) + RF (Teal Blue) + RDo (Amber) -->
+            <rect x="${margin.left}" y="${y}" width="${Math.max(1, wRDe)}" height="${barH}" fill="#1B6B5A" />
+            <rect x="${margin.left + wRDe}" y="${y}" width="${Math.max(1, wRF)}" height="${barH}" fill="#2C7BB6" />
+            <rect x="${margin.left + wRDe + wRF}" y="${y}" width="${Math.max(1, wRDo)}" height="${barH}" fill="#D95F02" />
+
+            <!-- Right IVI Value -->
+            <text x="${margin.left + totalW + 5}" y="${centerY + 3.5}" text-anchor="start" font-size="10" font-weight="700" font-family="JetBrains Mono" fill="#0F172A">
+              ${sp.ivi.toFixed(1)}
+            </text>
+          </g>
+        `;
+      });
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+
+      container.querySelectorAll('.ivi-bar-group').forEach(el => {
+        el.addEventListener('mouseenter', evt => {
+          showTooltip(evt, `
+            <div class="font-bold italic text-emerald-300">${el.dataset.sci}</div>
+            <div class="text-[11px] text-slate-300 mb-1">${el.dataset.common} (${el.dataset.origin})</div>
+            <div class="grid grid-cols-2 gap-x-3 text-[11px] font-mono">
+              <span class="text-emerald-400">RDe: ${el.dataset.rde}%</span>
+              <span class="text-sky-400">RF: ${el.dataset.rf}%</span>
+              <span class="text-amber-400">RDo: ${el.dataset.rdo}%</span>
+              <span class="font-bold text-white">IVI: ${el.dataset.ivi}%</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-1 border-t border-slate-700 pt-1">
+              Stems: ${el.dataset.stems} | Basal Area: ${el.dataset.ba} m²
+            </div>
+          `);
+        });
+        el.addEventListener('mousemove', moveTooltip);
+        el.addEventListener('mouseleave', hideTooltip);
+      });
+    }
+
+    // SUGGESTED CHART A: Spatial GPS Coordinate Map of Plots & Trees
+    function renderSpatialMap(data) {
+      const container = document.getElementById('chart-map-container');
+      const rect = container.getBoundingClientRect();
+      const width = Math.max(260, rect.width || 440);
+      const height = Math.max(190, rect.height || 210);
+
+      const margin = { top: 18, right: 18, bottom: 24, left: 48 };
+      const innerW = width - margin.left - margin.right;
+      const innerH = height - margin.top - margin.bottom;
+
+      // Bounding box based on all plots so spatial context stays anchored
+      const allLats = treeDataset.map(d => d.lat);
+      const allLngs = treeDataset.map(d => d.lng);
+      const minLat = Math.min(...allLats) - 0.0008;
+      const maxLat = Math.max(...allLats) + 0.0008;
+      const minLng = Math.min(...allLngs) - 0.0008;
+      const maxLng = Math.max(...allLngs) + 0.0008;
+
+      const scaleX = lng => margin.left + ((lng - minLng) / (maxLng - minLng)) * innerW;
+      const scaleY = lat => margin.top + innerH - ((lat - minLat) / (maxLat - minLat)) * innerH;
+
+      let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+
+      // Coordinate Graticule Grid
+      for (let i = 0; i <= 4; i++) {
+        const gx = margin.left + (innerW / 4) * i;
+        const gy = margin.top + (innerH / 4) * i;
+        const lngVal = (minLng + ((maxLng - minLng) / 4) * i).toFixed(3);
+        const latVal = (maxLat - ((maxLat - minLat) / 4) * i).toFixed(3);
+
+        svg += `<line x1="${gx}" y1="${margin.top}" x2="${gx}" y2="${height - margin.bottom}" stroke="#E2ECE9" stroke-width="1" />`;
+        svg += `<line x1="${margin.left}" y1="${gy}" x2="${width - margin.right}" y2="${gy}" stroke="#E2ECE9" stroke-width="1" />`;
+
+        if (i % 2 === 0) {
+          svg += `<text x="${gx}" y="${height - 7}" text-anchor="middle" font-size="9" font-family="JetBrains Mono" fill="#64748B">${lngVal}°E</text>`;
+          svg += `<text x="${margin.left - 5}" y="${gy + 3}" text-anchor="end" font-size="9" font-family="JetBrains Mono" fill="#64748B">${latVal}°N</text>`;
+        }
+      }
+
+      // Plot Boundary Halos & Labels
+      PLOTS_META.forEach(p => {
+        const px = scaleX(p.lng);
+        const py = scaleY(p.lat);
+        svg += `
+          <circle cx="${px}" cy="${py}" r="15" fill="#1B6B5A" fill-opacity="0.05" stroke="#94A3B8" stroke-dasharray="2,2" stroke-width="0.9" />
+          <text x="${px}" y="${py - 17}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#475569">${p.plot.replace('Plot ', 'P')}</text>
+        `;
+      });
+
+      // Individual Tree GPS Points
+      data.forEach(tree => {
+        const cx = scaleX(tree.lng);
+        const cy = scaleY(tree.lat);
+        const r = Math.max(2.6, Math.min(7.5, tree.dbh / 11));
+        const fill = ORIGIN_COLORS[tree.origin] || '#1B6B5A';
+
+        svg += `
+          <circle class="map-tree-dot cursor-pointer transition-transform"
+            data-common="${tree.commonName}"
+            data-sci="${tree.scientificName}"
+            data-plot="${tree.plot}"
+            data-site="${tree.site}"
+            data-origin="${tree.origin}"
+            data-dbh="${tree.dbh}"
+            data-ht="${tree.height}"
+            data-coords="${tree.lat}°N, ${tree.lng}°E"
+            cx="${cx}" cy="${cy}" r="${r}"
+            fill="${fill}" fill-opacity="0.78" stroke="#FFFFFF" stroke-width="0.8" />
+        `;
+      });
+
+      // North Arrow indicator
+      svg += `
+        <g transform="translate(${width - 26}, 22)">
+          <circle cx="0" cy="0" r="10" fill="#FFFFFF" stroke="#CBD5E1" />
+          <polygon points="0,-6 3,3 0,1 -3,3" fill="#1B6B5A" />
+          <text x="0" y="9" text-anchor="middle" font-size="6.5" font-weight="700" fill="#334155">N</text>
+        </g>
+      `;
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+
+      container.querySelectorAll('.map-tree-dot').forEach(el => {
+        el.addEventListener('mouseenter', evt => {
+          showTooltip(evt, `
+            <div class="font-bold text-emerald-300">${el.dataset.common} <span class="italic font-normal text-slate-300">(${el.dataset.sci})</span></div>
+            <div>Location: <span class="font-semibold text-white">${el.dataset.plot} • ${el.dataset.site}</span></div>
+            <div>Origin: <span class="font-semibold text-amber-300">${el.dataset.origin}</span></div>
+            <div>DBH: <span class="font-mono">${el.dataset.dbh} cm</span> | Height: <span class="font-mono">${el.dataset.ht} m</span></div>
+            <div class="font-mono text-[10px] text-slate-400 mt-0.5">GPS: ${el.dataset.coords}</div>
+          `);
+        });
+        el.addEventListener('mousemove', moveTooltip);
+        el.addEventListener('mouseleave', hideTooltip);
+      });
+    }
+
+    // SUGGESTED CHART B: Height vs DBH Allometric Scatter Plot
+    function renderAllometryChart(data) {
+      const container = document.getElementById('chart-allometry-container');
+      const rect = container.getBoundingClientRect();
+      const width = Math.max(220, rect.width || 320);
+      const height = Math.max(190, rect.height || 210);
+
+      const margin = { top: 14, right: 14, bottom: 26, left: 34 };
+      const innerW = width - margin.left - margin.right;
+      const innerH = height - margin.top - margin.bottom;
+
+      const maxDbh = 90;
+      const maxHt = 36;
+
+      const scaleX = d => margin.left + (Math.min(maxDbh, d) / maxDbh) * innerW;
+      const scaleY = h => margin.top + innerH - (Math.min(maxHt, h) / maxHt) * innerH;
+
+      // Compute Linear Regression R^2 between ln(DBH) and Height
+      let r2Text = 'N/A';
+      if (data.length > 2) {
+        const xs = data.map(d => Math.log(d.dbh));
+        const ys = data.map(d => d.height);
+        const meanX = xs.reduce((a, b) => a + b, 0) / xs.length;
+        const meanY = ys.reduce((a, b) => a + b, 0) / ys.length;
+        let num = 0, denX = 0, denY = 0;
+        for (let i = 0; i < xs.length; i++) {
+          num += (xs[i] - meanX) * (ys[i] - meanY);
+          denX += Math.pow(xs[i] - meanX, 2);
+          denY += Math.pow(ys[i] - meanY, 2);
+        }
+        const r = denX && denY ? num / Math.sqrt(denX * denY) : 0;
+        r2Text = `R² = ${(r * r).toFixed(2)}`;
+      }
+      document.getElementById('allometry-r2').textContent = r2Text;
+
+      let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+
+      // Axes & Grid
+      [0, 12, 24, 36].forEach(hTick => {
+        const y = scaleY(hTick);
+        svg += `<line x1="${margin.left}" y1="${y}" x2="${width - margin.right}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="3,3" />`;
+        svg += `<text x="${margin.left - 5}" y="${y + 3}" text-anchor="end" font-size="9" font-family="JetBrains Mono" fill="#64748B">${hTick}m</text>`;
+      });
+
+      [0, 30, 60, 90].forEach(dTick => {
+        const x = scaleX(dTick);
+        svg += `<text x="${x}" y="${height - 8}" text-anchor="middle" font-size="9" font-family="JetBrains Mono" fill="#64748B">${dTick}cm</text>`;
+      });
+
+      // Allometric Logarithmic Curve Fit Guide (H = 2.2 + 5.1 * ln(DBH))
+      let curvePath = '';
+      for (let d = 5; d <= 86; d += 3) {
+        const estH = 2.2 + 5.1 * Math.log(d);
+        const px = scaleX(d);
+        const py = scaleY(estH);
+        curvePath += (d === 5 ? `M ${px} ${py}` : ` L ${px} ${py}`);
+      }
+      svg += `<path d="${curvePath}" fill="none" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.65" />`;
+
+      // Scatter Dots
+      data.forEach(tree => {
+        const cx = scaleX(tree.dbh);
+        const cy = scaleY(tree.height);
+        const fill = ORIGIN_COLORS[tree.origin] || '#2C7BB6';
+
+        svg += `
+          <circle class="allo-dot cursor-pointer"
+            data-common="${tree.commonName}"
+            data-sci="${tree.scientificName}"
+            data-dbh="${tree.dbh}"
+            data-ht="${tree.height}"
+            data-plot="${tree.plot}"
+            cx="${cx}" cy="${cy}" r="3.1"
+            fill="${fill}" fill-opacity="0.72" stroke="#FFFFFF" stroke-width="0.6" />
+        `;
+      });
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+
+      container.querySelectorAll('.allo-dot').forEach(el => {
+        el.addEventListener('mouseenter', evt => {
+          showTooltip(evt, `
+            <div class="font-bold text-sky-300">${el.dataset.common}</div>
+            <div class="italic text-[11px] text-slate-300">${el.dataset.sci} (${el.dataset.plot})</div>
+            <div class="mt-1">DBH: <span class="font-mono font-bold text-white">${el.dataset.dbh} cm</span></div>
+            <div>Total Height: <span class="font-mono font-bold text-white">${el.dataset.ht} m</span></div>
+          `);
+        });
+        el.addEventListener('mousemove', moveTooltip);
+        el.addEventListener('mouseleave', hideTooltip);
+      });
+    }
+
+    // TAB 1 TABLE: Species IVI & Diversity Summary Table
+    function renderIviTable(eco) {
+      const tbody = document.getElementById('ivi-table-body');
+      const query = tableSearch.value.trim().toLowerCase();
+
+      const filteredSpecies = query
+        ? eco.speciesList.filter(sp =>
+            sp.commonName.toLowerCase().includes(query) ||
+            sp.scientificName.toLowerCase().includes(query) ||
+            sp.origin.toLowerCase().includes(query)
+          )
+        : eco.speciesList;
+
+      document.getElementById('footer-shannon').textContent = eco.shannonH.toFixed(3);
+      document.getElementById('footer-pielou').textContent = eco.pielouJ.toFixed(3);
+      const totalIviSum = eco.speciesList.reduce((s, sp) => s + sp.ivi, 0);
+      document.getElementById('footer-ivi-sum').textContent = `${totalIviSum.toFixed(1)}%`;
+
+      if (filteredSpecies.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="py-8 text-center text-slate-400">
+              No species match the active filter or search query.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const badgeStyle = origin => {
+        if (origin === 'Endemic') return 'bg-emerald-50 text-[#1B6B5A] border-emerald-200';
+        if (origin === 'Native') return 'bg-sky-50 text-[#2C7BB6] border-sky-200';
+        return 'bg-amber-50 text-[#D95F02] border-amber-200';
+      };
+
+      tbody.innerHTML = filteredSpecies.map((sp, idx) => `
+        <tr class="hover:bg-slate-50/90 transition-colors">
+          <td class="py-1.5 px-2 font-mono text-slate-400">${idx + 1}</td>
+          <td class="py-1.5 px-2">
+            <div class="font-semibold text-slate-800 leading-tight">${sp.commonName}</div>
+            <div class="italic text-[10px] text-slate-500 leading-tight">${sp.scientificName}</div>
+          </td>
+          <td class="py-1.5 px-1.5 whitespace-nowrap">
+            <span class="px-1.5 py-0.5 rounded text-[9.5px] font-semibold border ${badgeStyle(sp.origin)}">
+              ${sp.origin}
+            </span>
+          </td>
+          <td class="py-1.5 px-1.5 text-right font-mono text-slate-700">${sp.stems}</td>
+          <td class="py-1.5 px-1.5 text-right font-mono text-slate-600">${sp.frequency}</td>
+          <td class="py-1.5 px-1.5 text-right font-mono text-slate-600">${sp.basalArea.toFixed(2)}</td>
+          <td class="py-1.5 px-1.5 text-right font-mono text-[#1B6B5A]">${sp.rDe.toFixed(1)}</td>
+          <td class="py-1.5 px-1.5 text-right font-mono text-[#2C7BB6]">${sp.rF.toFixed(1)}</td>
+          <td class="py-1.5 px-1.5 text-right font-mono text-[#D95F02]">${sp.rDo.toFixed(1)}</td>
+          <td class="py-1.5 px-2 text-right font-mono font-bold text-slate-900 bg-slate-50/70">${sp.ivi.toFixed(1)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // TAB 2 TABLE: Searchable Field Inventory & Recorder Table
+    function renderInventoryTable(data) {
+      const tbody = document.getElementById('inventory-table-body');
+      const query = tableSearch.value.trim().toLowerCase();
+
+      const searched = query
+        ? data.filter(d =>
+            d.commonName.toLowerCase().includes(query) ||
+            d.scientificName.toLowerCase().includes(query) ||
+            d.plot.toLowerCase().includes(query) ||
+            d.site.toLowerCase().includes(query) ||
+            d.recorder.toLowerCase().includes(query) ||
+            d.origin.toLowerCase().includes(query)
+          )
+        : data;
+
+      if (searched.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 text-center text-slate-400">
+              No tree inventory records match the active filter or search criteria.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const badgeStyle = origin => {
+        if (origin === 'Endemic') return 'bg-emerald-50 text-[#1B6B5A] border-emerald-200';
+        if (origin === 'Native') return 'bg-sky-50 text-[#2C7BB6] border-sky-200';
+        return 'bg-amber-50 text-[#D95F02] border-amber-200';
+      };
+
+      tbody.innerHTML = searched.map(row => `
+        <tr class="hover:bg-slate-50/90 transition-colors">
+          <td class="py-1.5 px-2 whitespace-nowrap">
+            <span class="font-semibold text-slate-800">${row.plot}</span>
+            <span class="text-[10px] text-slate-400 block">${row.site}</span>
+          </td>
+          <td class="py-1.5 px-2">
+            <div class="font-semibold text-slate-800 leading-tight">${row.commonName}</div>
+            <div class="italic text-[10px] text-slate-500 leading-tight">${row.scientificName}</div>
+          </td>
+          <td class="py-1.5 px-2 whitespace-nowrap">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${badgeStyle(row.origin)}">
+              ${row.origin}
+            </span>
+          </td>
+          <td class="py-1.5 px-2 text-right font-mono font-semibold text-slate-700 whitespace-nowrap">${row.dbh.toFixed(1)} cm</td>
+          <td class="py-1.5 px-2 text-right font-mono text-slate-600 whitespace-nowrap">${row.height.toFixed(1)} m</td>
+          <td class="py-1.5 px-2 font-mono text-[10px] text-slate-500 whitespace-nowrap">${row.lat.toFixed(4)}°N, ${row.lng.toFixed(4)}°E</td>
+          <td class="py-1.5 px-2 text-slate-600 whitespace-nowrap">${row.recorder}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Master Update Orchestrator
+    function updateDashboard() {
+      const filtered = getFilteredData();
+      const eco = computeEcologicalMetrics(filtered);
+      updateKPIs(filtered, eco);
+      renderPlotsChart(filtered);
+      renderDbhChart(filtered);
+      renderOriginChart(filtered);
+      renderIviChart(eco);
+      if (envChartMode === 'map') {
+        renderSpatialMap(filtered);
+      } else {
+        renderAllometryChart(filtered);
+      }
+      renderIviTable(eco);
+      renderInventoryTable(filtered);
+    }
+
+    // Event Listeners for Filters
+    filterSite.addEventListener('change', () => {
+      // Optionally keep plot filter valid if site changes
+      if (filterSite.value !== 'ALL' && filterPlot.value !== 'ALL') {
+        const plotMeta = PLOTS_META.find(p => p.plot === filterPlot.value);
+        if (plotMeta && plotMeta.site !== filterSite.value) {
+          filterPlot.value = 'ALL';
+        }
+      }
+      updateDashboard();
+    });
+    filterPlot.addEventListener('change', updateDashboard);
+    filterOrigin.addEventListener('change', updateDashboard);
+    filterRecorder.addEventListener('change', updateDashboard);
+    tableSearch.addEventListener('input', () => {
+      const filtered = getFilteredData();
+      const eco = computeEcologicalMetrics(filtered);
+      renderIviTable(eco);
+      renderInventoryTable(filtered);
+    });
+
+    // Reset Filters
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      filterSite.value = 'ALL';
+      filterPlot.value = 'ALL';
+      filterOrigin.value = 'ALL';
+      filterRecorder.value = 'ALL';
+      tableSearch.value = '';
+      updateDashboard();
+      showToast('All filters reset to full thesis dataset');
+    });
+
+    // Origin Chart Mode Switch (Stems vs Species)
+    const btnStems = document.getElementById('origin-mode-stems');
+    const btnSpecies = document.getElementById('origin-mode-species');
+
+    btnStems.addEventListener('click', () => {
+      originChartMode = 'stems';
+      btnStems.className = 'px-1.5 py-0.5 rounded font-semibold bg-white text-slate-800 shadow-xs cursor-pointer';
+      btnSpecies.className = 'px-1.5 py-0.5 rounded font-medium text-slate-500 hover:text-slate-800 cursor-pointer';
+      renderOriginChart(getFilteredData());
+    });
+
+    btnSpecies.addEventListener('click', () => {
+      originChartMode = 'species';
+      btnSpecies.className = 'px-1.5 py-0.5 rounded font-semibold bg-white text-slate-800 shadow-xs cursor-pointer';
+      btnStems.className = 'px-1.5 py-0.5 rounded font-medium text-slate-500 hover:text-slate-800 cursor-pointer';
+      renderOriginChart(getFilteredData());
+    });
+
+    // Environmental Panel Toggle (GIS Spatial Map vs Allometric Height-DBH Curve)
+    const btnViewMap = document.getElementById('view-mode-map');
+    const btnViewAllo = document.getElementById('view-mode-allometry');
+    const mapContainer = document.getElementById('chart-map-container');
+    const alloContainer = document.getElementById('chart-allometry-container');
+
+    btnViewMap.addEventListener('click', () => {
+      envChartMode = 'map';
+      btnViewMap.className = 'px-1.5 py-0.5 rounded font-semibold bg-white text-slate-800 shadow-xs cursor-pointer';
+      btnViewAllo.className = 'px-1.5 py-0.5 rounded font-medium text-slate-500 hover:text-slate-800 cursor-pointer';
+      mapContainer.classList.remove('hidden');
+      alloContainer.classList.add('hidden');
+      document.getElementById('env-badge').textContent = 'GIS Map';
+      document.getElementById('env-badge').className = 'px-1.5 py-0.2 text-[9px] font-bold uppercase bg-emerald-100 text-[#1B6B5A] rounded';
+      document.getElementById('env-title').textContent = '5. Spatial GPS Coordinates';
+      document.getElementById('env-subtitle').textContent = 'Plot clusters (~10.41°N, 125.00°E) • Sized by DBH';
+      renderSpatialMap(getFilteredData());
+    });
+
+    btnViewAllo.addEventListener('click', () => {
+      envChartMode = 'allometry';
+      btnViewAllo.className = 'px-1.5 py-0.5 rounded font-semibold bg-white text-slate-800 shadow-xs cursor-pointer';
+      btnViewMap.className = 'px-1.5 py-0.5 rounded font-medium text-slate-500 hover:text-slate-800 cursor-pointer';
+      alloContainer.classList.remove('hidden');
+      mapContainer.classList.add('hidden');
+      document.getElementById('env-badge').textContent = 'QA/QC Fit';
+      document.getElementById('env-badge').className = 'px-1.5 py-0.2 text-[9px] font-bold uppercase bg-sky-100 text-[#2C7BB6] rounded';
+      document.getElementById('env-title').textContent = '5. Height vs. DBH Allometry';
+      document.getElementById('env-subtitle').innerHTML = 'Logarithmic growth curve (<span id="allometry-r2" class="font-mono font-semibold text-slate-700">R² = 0.84</span>)';
+      renderAllometryChart(getFilteredData());
+    });
+
+    // Bottom Table Tab Switcher (Species IVI & Diversity Summary vs Field Tree Log)
+    const tabBtnIvi = document.getElementById('tab-btn-ivi');
+    const tabBtnLog = document.getElementById('tab-btn-log');
+    const panelIvi = document.getElementById('panel-ivi-table');
+    const panelLog = document.getElementById('panel-log-table');
+
+    tabBtnIvi.addEventListener('click', () => {
+      activeTableTab = 'ivi';
+      tabBtnIvi.className = 'px-2.5 py-1 rounded-md font-bold bg-white text-[#1B6B5A] shadow-xs cursor-pointer transition';
+      tabBtnLog.className = 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+      panelIvi.classList.remove('hidden');
+      panelIvi.classList.add('flex');
+      panelLog.classList.add('hidden');
+    });
+
+    tabBtnLog.addEventListener('click', () => {
+      activeTableTab = 'log';
+      tabBtnLog.className = 'px-2.5 py-1 rounded-md font-bold bg-white text-[#1B6B5A] shadow-xs cursor-pointer transition';
+      tabBtnIvi.className = 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+      panelLog.classList.remove('hidden');
+      panelIvi.classList.add('hidden');
+      panelIvi.classList.remove('flex');
+    });
+
+    // CSV Export
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const rows = getFilteredData();
+      const headers = ['ID', 'Site', 'Plot', 'Common_Name', 'Scientific_Name', 'Origin_Status', 'DBH_cm', 'Total_Height_m', 'Latitude', 'Longitude', 'Recorder'];
+      const csvLines = [
+        headers.join(','),
+        ...rows.map(r => [
+          r.id,
+          `"${r.site}"`,
+          `"${r.plot}"`,
+          `"${r.commonName}"`,
+          `"${r.scientificName}"`,
+          `"${r.origin}"`,
+          r.dbh,
+          r.height,
+          r.lat,
+          r.lng,
+          `"${r.recorder}"`
+        ].join(','))
+      ];
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `forest_inventory_thesis_data_${rows.length}_records.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${rows.length} tree records to CSV`);
+    });
+
+    // Modal Handling for Adding Sample Field Record
+    const modal = document.getElementById('add-record-modal');
+    const openModal = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); };
+    const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+
+    document.getElementById('btn-open-modal').addEventListener('click', openModal);
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+
+    document.getElementById('add-record-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const newEntry = {
+        id: treeDataset.length + 1,
+        site: fd.get('site'),
+        plot: fd.get('plot'),
+        commonName: fd.get('commonName').trim(),
+        scientificName: fd.get('scientificName').trim(),
+        origin: fd.get('origin'),
+        dbh: parseFloat(fd.get('dbh')),
+        height: parseFloat(fd.get('height')),
+        lat: parseFloat(fd.get('lat')),
+        lng: parseFloat(fd.get('lng')),
+        recorder: fd.get('recorder').trim()
+      };
+
+      treeDataset.unshift(newEntry);
+      populateFilterOptions();
+      updateDashboard();
+      closeModal();
+      e.target.reset();
+      showToast(`Added ${newEntry.commonName} (${newEntry.plot}) to dataset`);
+    });
+
+    // Re-render responsive SVGs on window resize
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(updateDashboard, 100);
+    });
+
+    // Initial Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      populateFilterOptions();
+      updateDashboard();
+    });
+  </script>
+</body>
+</html>
