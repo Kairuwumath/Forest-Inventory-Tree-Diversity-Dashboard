@@ -1593,7 +1593,7 @@
             sp.scientificName.toLowerCase().includes(query) ||
             sp.origin.toLowerCase().includes(query)
           )
-        : eco.speciesList;
+        : eco.speciesList).slice(0,10);
 
       document.getElementById('footer-shannon').textContent = eco.shannonH.toFixed(3);
       document.getElementById('footer-pielou').textContent = eco.pielouJ.toFixed(3);
@@ -1654,7 +1654,7 @@
             d.recorder.toLowerCase().includes(query) ||
             d.origin.toLowerCase().includes(query)
           )
-        : data;
+        : data).slice(0,10);
 
       if (searched.length === 0) {
         tbody.innerHTML = `
